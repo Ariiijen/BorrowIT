@@ -8,18 +8,26 @@ import { supabase } from '@/lib/supabase'
 
 export function ReportsPage() {
   const queryClient = useQueryClient()
-  const [from, setFrom] = useState(new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10))
-  const [to, setTo] = useState(new Date().toISOString().slice(0, 10))
+  const [dateDefaults] = useState(() => {
+    const today = new Date()
+    const fromDate = new Date(today)
+    fromDate.setDate(fromDate.getDate() - 30)
+    const toDateString = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+    return { from: toDateString(fromDate), to: toDateString(today) }
+  })
+  const [from, setFrom] = useState(dateDefaults.from)
+  const [to, setTo] = useState(dateDefaults.to)
 
   const report = useQuery({
     queryKey: ['admin', 'reports', from, to],
     queryFn: async () => {
-      const end = `${to}T23:59:59.999Z`
-      const start = `${from}T00:00:00.000Z`
+      const end = `${to}T23:59:59.999+08:00`
+      const start = `${from}T00:00:00+08:00`
+      const now = new Date().toISOString()
       const [equipmentResult, lendingResult, overdueResult, profilesResult, requestsResult] = await Promise.all([
         supabase.from('equipment').select('id,name,category,total_stock,available_stock,status,review_status'),
         supabase.from('lending').select('equipment_id,borrower_id,created_at,status').gte('created_at', start).lte('created_at', end),
-        supabase.from('borrowing_requests').select('equipment_id,borrower_id,end_date,status,returned_at').eq('status', 'Borrowed').lt('end_date', new Date().toISOString().slice(0, 10)),
+        supabase.from('borrowing_requests').select('equipment_id,borrower_id,end_date,due_at,status').eq('status', 'Borrowed').gte('due_at', start).lte('due_at', end).lte('due_at', now),
         supabase.from('profiles').select('id,full_name,is_restricted,restriction_until,late_return_count'),
         supabase.from('borrowing_requests').select('id,equipment_id,borrower_id,status,start_date,end_date,requested_at').gte('requested_at', start).lte('requested_at', end),
       ])
@@ -70,15 +78,43 @@ export function ReportsPage() {
   })
 
   function exportCsv() {
+    const equipment = report.data?.equipment ?? []
+    const lending = report.data?.lending ?? []
+    const overdue = report.data?.overdue ?? []
+    const names = new Map(equipment.map((item) => [item.id, item.name]))
+    const categories = new Map(equipment.map((item) => [item.id, item.category]))
     const rows = [
-      ['equipment', 'category', 'total_stock', 'available_stock', 'rental_count'],
-      ...(report.data?.equipment.map((item) => [
+      ['report_section', 'equipment', 'category', 'total_stock', 'available_stock', 'rental_count', 'due_date', 'borrower_id'],
+      ...equipment.map((item) => [
+        'Inventory',
         item.name,
         item.category,
         String(item.total_stock ?? 0),
         String(item.available_stock ?? 0),
-        String(report.data?.lending.filter((row) => row.equipment_id === item.id).length ?? 0),
+        String(lending.filter((row) => row.equipment_id === item.id).length),
+        '',
+        '',
+      ]),
+      ...(report.data?.mostRented.map((item) => [
+        'Most rented',
+        item.name,
+        categories.get(item.id) ?? '',
+        '',
+        '',
+        String(item.count),
+        '',
+        '',
       ]) ?? []),
+      ...overdue.map((item) => [
+        'Overdue',
+        names.get(item.equipment_id) ?? item.equipment_id,
+        categories.get(item.equipment_id) ?? '',
+        '',
+        '',
+        '',
+        item.end_date,
+        item.borrower_id,
+      ]),
     ]
     const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n')
     const link = document.createElement('a')
@@ -94,7 +130,7 @@ export function ReportsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-wrap gap-3">
           <label className="block text-sm"><span className="mb-1 block font-medium">From</span><input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} className="h-10 rounded-lg border px-3 dark:border-zinc-700 dark:bg-zinc-950" /></label>
-          <label className="block text-sm"><span className="mb-1 block font-medium">To</span><input type="date" value={to} min={from} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setTo(event.target.value)} className="h-10 rounded-lg border px-3 dark:border-zinc-700 dark:bg-zinc-950" /></label>
+          <label className="block text-sm"><span className="mb-1 block font-medium">To</span><input type="date" value={to} min={from} max={dateDefaults.to} onChange={(event) => setTo(event.target.value)} className="h-10 rounded-lg border px-3 dark:border-zinc-700 dark:bg-zinc-950" /></label>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => void processOverdue.mutateAsync().catch(() => undefined)} disabled={processOverdue.isPending} className="flex h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium"><RefreshCw size={15} className={processOverdue.isPending ? 'animate-spin' : ''} />Process overdue</button>

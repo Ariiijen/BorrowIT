@@ -89,7 +89,7 @@ export function EquipmentList({
             <div className="flex items-center gap-3">
               <StatusBadge status={item.status} />
               <StatusBadge status={item.condition} neutral />
-              {item.status === 'Available' && item.review_status === 'Approved' && item.available_stock > 0 && onBorrow && (
+              {item.review_status === 'Approved' && onBorrow && (
                 <button
                   type="button"
                   onClick={() => onBorrow(item.id)}
@@ -106,7 +106,7 @@ export function EquipmentList({
           )}
           <div className="mt-auto pt-3">
             <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-              {item.available_stock}/{item.total_stock} units available
+              {item.available_stock}/{item.total_stock} units currently available
             </p>
             <button
               type="button"

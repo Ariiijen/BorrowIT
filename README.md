@@ -1,75 +1,68 @@
-# React + TypeScript + Vite
+# BorrowIT
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+BorrowIT is a campus equipment-lending application. It uses React and TypeScript for the web client, Firebase Authentication for user identity, and Supabase PostgreSQL, Row Level Security, Realtime, Storage, database functions, and scheduled jobs for application data and workflows.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Install Node.js and the Supabase CLI.
+2. Configure the local environment variables required by `src/lib/supabase.ts` and the Firebase configuration. Do not commit environment files or credentials.
+3. Install dependencies with `npm install`.
+4. Start the client with `npm run dev`.
+5. Link the intended Supabase project and apply database changes with `supabase db push`.
 
-## React Compiler
+The rental-workflow migration schedules request expiry, due-soon, overdue, and account-restriction cleanup jobs to run every minute through `pg_cron`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Server-side email delivery
 
-## Expanding the ESLint configuration
+Email notifications are queued in `notification_delivery` and sent by the `send-notifications` Supabase Edge Function. The function uses EmailJS server-side credentials; the browser no longer sends notification email.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+1. Deploy the function: `supabase functions deploy send-notifications --project-ref <project-ref>`.
+2. Set function secrets without committing them:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+   ```powershell
+   supabase secrets set --project-ref <project-ref> `
+     NOTIFICATION_WEBHOOK_SECRET=<random-secret> `
+     EMAILJS_SERVICE_ID=<service-id> `
+     EMAILJS_TEMPLATE_ID=<template-id> `
+     EMAILJS_PUBLIC_KEY=<public-key> `
+     EMAILJS_PRIVATE_KEY=<private-key> `
+     BORROWIT_APP_URL=<deployed-app-url>
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+3. In Supabase Vault, store the function URL as `borrowit_email_worker_url` and the same webhook secret as `borrowit_email_worker_secret`. The URL format is `https://<project-ref>.supabase.co/functions/v1/send-notifications`.
+4. Enable `pg_net` in the project database, then schedule the worker once per minute. Run this in the Supabase SQL editor:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+   ```sql
+   create extension if not exists pg_net with schema extensions;
 
-```
+   select cron.schedule(
+     'borrowit-email-worker',
+     '* * * * *',
+     $job$
+       select net.http_post(
+         url := (
+           select decrypted_secret
+           from vault.decrypted_secrets
+           where name = 'borrowit_email_worker_url'
+           limit 1
+         ),
+         headers := jsonb_build_object(
+           'content-type', 'application/json',
+           'x-borrowit-secret', (
+             select decrypted_secret
+             from vault.decrypted_secrets
+             where name = 'borrowit_email_worker_secret'
+             limit 1
+           )
+         ),
+         body := '{}'::jsonb
+       );
+     $job$
+   );
+   ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+   Avoid creating duplicate schedules if the job already exists. Confirm delivery by checking `notification_delivery` for `Sent` rows and review failed attempts before demonstrating email behavior.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Requirement verification limits
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+The application code and database workflows can be exercised locally or in the deployed project. They cannot alone prove the 99% uptime target, sub-three-second performance under normal school-hour load, encryption settings of the hosted services, or the five-minute first-time-user completion target. Those require provider configuration evidence, performance/uptime monitoring, and timed usability tests. Do not report those targets as verified until that evidence is collected.

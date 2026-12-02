@@ -151,6 +151,9 @@ export type Database = {
           requested_at: string
           approved_at: string | null
           due_date: string | null
+          due_at: string | null
+          due_soon_notified_at: string | null
+          overdue_notified_at: string | null
           returned_at: string | null
           notes: string | null
           picked_up_at: string | null
@@ -169,6 +172,9 @@ export type Database = {
           requested_at?: string
           approved_at?: string | null
           due_date?: string | null
+          due_at?: string | null
+          due_soon_notified_at?: string | null
+          overdue_notified_at?: string | null
           returned_at?: string | null
           notes?: string | null
           picked_up_at?: string | null
@@ -187,6 +193,9 @@ export type Database = {
           requested_at?: string
           approved_at?: string | null
           due_date?: string | null
+          due_at?: string | null
+          due_soon_notified_at?: string | null
+          overdue_notified_at?: string | null
           returned_at?: string | null
           notes?: string | null
           picked_up_at?: string | null
@@ -316,6 +325,7 @@ export type Database = {
           status: 'Pending' | 'Sent' | 'Failed'
           attempts: number
           last_attempt_at: string | null
+          locked_at: string | null
           error_message: string | null
           created_at: string
         }
@@ -326,6 +336,7 @@ export type Database = {
           status?: 'Pending' | 'Sent' | 'Failed'
           attempts?: number
           last_attempt_at?: string | null
+          locked_at?: string | null
           error_message?: string | null
           created_at?: string
         }
@@ -333,7 +344,40 @@ export type Database = {
           status?: 'Pending' | 'Sent' | 'Failed'
           attempts?: number
           last_attempt_at?: string | null
+          locked_at?: string | null
           error_message?: string | null
+        }
+      }
+      rental_extensions: {
+        Relationships: []
+        Row: {
+          id: string
+          borrowing_request_id: string
+          requester_id: string
+          approved_by: string | null
+          original_due_at: string
+          requested_due_at: string
+          reason: string | null
+          status: 'Pending' | 'Approved' | 'Rejected'
+          reviewed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          borrowing_request_id: string
+          requester_id: string
+          approved_by?: string | null
+          original_due_at: string
+          requested_due_at: string
+          reason?: string | null
+          status?: 'Pending' | 'Approved' | 'Rejected'
+          reviewed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          approved_by?: string | null
+          status?: 'Pending' | 'Approved' | 'Rejected'
+          reviewed_at?: string | null
         }
       }
       audit_log: {
@@ -376,12 +420,14 @@ export type Database = {
       cancel_accepted_request: { Args: { p_request_id: string; p_reason?: string | null }; Returns: unknown }
       mark_request_picked_up: { Args: { p_request_id: string }; Returns: unknown }
       record_lender_return: { Args: { p_request_id: string; p_condition: 'New' | 'Good' | 'Fair' | 'Damaged'; p_notes?: string | null }; Returns: unknown }
+      get_equipment_availability: { Args: { p_equipment_id: string; p_start_date: string; p_end_date: string }; Returns: number }
       request_rental_extension: { Args: { p_request_id: string; p_requested_due_date: string; p_reason?: string | null }; Returns: unknown }
       review_rental_extension: { Args: { p_extension_id: string; p_approve: boolean }; Returns: unknown }
       process_late_returns: { Args: Record<PropertyKey, never>; Returns: number }
       process_overdue_rentals: { Args: Record<PropertyKey, never>; Returns: number }
       process_due_notifications: { Args: Record<PropertyKey, never>; Returns: number }
       process_expired_requests: { Args: Record<PropertyKey, never>; Returns: number }
+      claim_notification_deliveries: { Args: { p_limit?: number }; Returns: { delivery_id: string; notification_id: string; email: string; attempts: number; notification_type: 'RequestCreated' | 'RequestApproved' | 'RequestRejected' | 'DueSoon' | 'Overdue' | 'ReturnRecorded' | 'DisputeFiled' | 'AccountApproved' | 'AccountRejected'; message: string }[] }
       create_notification: {
         Args: { p_user_id: string; p_type: 'RequestCreated' | 'RequestApproved' | 'RequestRejected' | 'DueSoon' | 'Overdue' | 'ReturnRecorded' | 'DisputeFiled' | 'AccountApproved' | 'AccountRejected'; p_message: string }
         Returns: string

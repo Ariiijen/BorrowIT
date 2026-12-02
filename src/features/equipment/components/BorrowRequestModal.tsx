@@ -4,13 +4,14 @@ import { toast } from 'sonner'
 
 import { useCreateBorrowRequest } from '@/features/borrowing/hooks/useCreateBorrowRequest'
 import { EquipmentDetailsModal } from '@/features/equipment/components/EquipmentDetailsModal'
+import { useEquipmentAvailability } from '@/features/equipment/hooks/useEquipmentAvailability'
 import type { Database } from '@/types/database'
 
 type Equipment = Database['public']['Tables']['equipment']['Row'] & {
   owner_name?: string | null
 }
 
-const formatDate = (date: Date) => date.toISOString().slice(0, 10)
+const formatDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 export function BorrowRequestModal({
   equipment,
@@ -19,13 +20,18 @@ export function BorrowRequestModal({
   equipment: Equipment
   onClose: () => void
 }) {
-  const today = formatDate(new Date())
-  const tomorrow = formatDate(new Date(Date.now() + 24 * 60 * 60 * 1000))
-  const [requestedFrom, setRequestedFrom] = useState(today)
-  const [requestedTo, setRequestedTo] = useState(tomorrow)
+  const [dateBounds] = useState(() => {
+    const now = new Date()
+    const tomorrow = new Date(now)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    return { today: formatDate(now), tomorrow: formatDate(tomorrow) }
+  })
+  const [requestedFrom, setRequestedFrom] = useState(dateBounds.today)
+  const [requestedTo, setRequestedTo] = useState(dateBounds.tomorrow)
   const [notes, setNotes] = useState('')
   const [showDetails, setShowDetails] = useState(false)
   const { mutate, isPending } = useCreateBorrowRequest()
+  const availability = useEquipmentAvailability(equipment.id, requestedFrom, requestedTo)
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -47,6 +53,14 @@ export function BorrowRequestModal({
     }
     if (requestedTo < requestedFrom) {
       toast.error('Return date must be on or after the start date.')
+      return
+    }
+    if (availability.isLoading || availability.error || availability.data === undefined) {
+      toast.error('Availability could not be verified. Please try again.')
+      return
+    }
+    if (availability.data < 1) {
+      toast.error('No units are available for the selected dates.')
       return
     }
     mutate({
@@ -79,9 +93,20 @@ export function BorrowRequestModal({
           {equipment.image_url && <img src={equipment.image_url} alt={equipment.name} className="aspect-[16/7] w-full rounded-xl object-cover" />}
           {equipment.description && <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">{equipment.description}</p>}
           <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
-            <span className="text-zinc-600 dark:text-zinc-400">Available units</span>
-            <strong className="text-emerald-700 dark:text-emerald-400">{equipment.available_stock}/{equipment.total_stock}</strong>
+            <span className="text-zinc-600 dark:text-zinc-400">Available for these dates</span>
+            <strong className="text-emerald-700 dark:text-emerald-400">
+              {availability.isLoading
+                ? 'Checking...'
+                : availability.error
+                  ? 'Unavailable'
+                  : `${availability.data ?? 0}/${equipment.total_stock}`}
+            </strong>
           </div>
+          {availability.error && (
+            <p className="text-sm text-red-600" role="alert">
+              Could not check availability: {availability.error.message}
+            </p>
+          )}
           <button type="button" onClick={() => setShowDetails(true)} className="flex w-full items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm font-semibold text-zinc-700 transition hover:border-pink-300 hover:bg-pink-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-pink-900 dark:hover:bg-pink-950/20">
             View terms and usage
             <span aria-hidden="true">→</span>
@@ -91,14 +116,14 @@ export function BorrowRequestModal({
               Start date
               <div className="relative">
                 <CalendarDays className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                <input type="date" min={today} value={requestedFrom} onChange={(event) => { setRequestedFrom(event.target.value); if (requestedTo < event.target.value) setRequestedTo(event.target.value) }} className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-pink-600 focus:ring-2 focus:ring-pink-100 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:ring-pink-950" />
+                <input type="date" min={dateBounds.today} value={requestedFrom} onChange={(event) => { setRequestedFrom(event.target.value); if (requestedTo < event.target.value) setRequestedTo(event.target.value) }} className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-pink-600 focus:ring-2 focus:ring-pink-100 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:ring-pink-950" />
               </div>
             </label>
             <label className="space-y-1.5 text-sm font-medium">
               Return date
               <div className="relative">
                 <CalendarDays className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
-                <input type="date" min={requestedFrom || today} value={requestedTo} onChange={(event) => setRequestedTo(event.target.value)} className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-pink-600 focus:ring-2 focus:ring-pink-100 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:ring-pink-950" />
+                <input type="date" min={requestedFrom || dateBounds.today} value={requestedTo} onChange={(event) => setRequestedTo(event.target.value)} className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm outline-none focus:border-pink-600 focus:ring-2 focus:ring-pink-100 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:ring-pink-950" />
               </div>
             </label>
           </div>
@@ -110,7 +135,7 @@ export function BorrowRequestModal({
 
         <div className="sticky bottom-0 flex gap-3 border-t border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <button type="button" onClick={onClose} className="h-11 flex-1 rounded-lg border border-zinc-300 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Cancel</button>
-          <button type="button" onClick={submit} disabled={isPending} className="h-11 flex-[2] rounded-lg bg-pink-700 px-4 text-sm font-semibold text-white hover:bg-pink-800 disabled:cursor-not-allowed disabled:opacity-50">{isPending ? 'Sending...' : 'Send request'}</button>
+          <button type="button" onClick={submit} disabled={isPending || availability.isLoading || !!availability.error || availability.data === 0} className="h-11 flex-[2] rounded-lg bg-pink-700 px-4 text-sm font-semibold text-white hover:bg-pink-800 disabled:cursor-not-allowed disabled:opacity-50">{isPending ? 'Sending...' : 'Send request'}</button>
         </div>
         {showDetails && <EquipmentDetailsModal equipment={equipment} onClose={() => setShowDetails(false)} />}
       </div>

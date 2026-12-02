@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import type { Database } from '@/types/database'
 
 export function useBorrowRequests() {
   const { user, profile } = useAuth()
@@ -39,6 +40,7 @@ export function useBorrowRequests() {
       const requestRows = requests ?? []
       const equipmentIds = [...new Set(requestRows.map((request) => request.equipment_id))]
       const profileIds = [...new Set(requestRows.map((request) => request.borrower_id))]
+      const requestIds = requestRows.map((request) => request.id)
       const [equipmentResult, profilesResult] = await Promise.all([
         equipmentIds.length
           ? supabase.from('equipment').select('id, name, owner_id').in('id', equipmentIds)
@@ -47,16 +49,31 @@ export function useBorrowRequests() {
           ? supabase.from('profiles').select('id, full_name').in('id', profileIds)
           : Promise.resolve({ data: [], error: null }),
       ])
+      const extensionsResult = requestIds.length
+        ? await supabase
+          .from('rental_extensions')
+          .select('*')
+          .in('borrowing_request_id', requestIds)
+          .order('created_at', { ascending: false })
+        : null
       if (equipmentResult.error) throw equipmentResult.error
       if (profilesResult.error) throw profilesResult.error
+      if (extensionsResult?.error) throw extensionsResult.error
       const equipmentNames = new Map((equipmentResult.data ?? []).map((item) => [item.id, item.name]))
       const equipmentOwners = new Map((equipmentResult.data ?? []).map((item) => [item.id, item.owner_id]))
       const borrowerNames = new Map((profilesResult.data ?? []).map((profileRow) => [profileRow.id, profileRow.full_name]))
+      const extensionsByRequest = new Map<string, Database['public']['Tables']['rental_extensions']['Row'][]>()
+      for (const extension of extensionsResult?.data ?? []) {
+        const extensions = extensionsByRequest.get(extension.borrowing_request_id) ?? []
+        extensions.push(extension)
+        extensionsByRequest.set(extension.borrowing_request_id, extensions)
+      }
       return requestRows.map((request) => ({
         ...request,
         equipment_name: equipmentNames.get(request.equipment_id) ?? request.equipment_id,
         equipment_owner_id: equipmentOwners.get(request.equipment_id) ?? request.lender_id ?? null,
         borrower_name: borrowerNames.get(request.borrower_id) ?? request.borrower_id,
+        extensions: extensionsByRequest.get(request.id) ?? [],
       }))
     },
   })

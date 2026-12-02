@@ -49,6 +49,31 @@ export function useRentalActions() {
     },
     onSuccess: refresh,
   })
+  const requestExtension = useMutation({
+    mutationFn: async ({ requestId, requestedDueDate, reason }: {
+      requestId: string
+      requestedDueDate: string
+      reason?: string
+    }) => {
+      const { error } = await supabase.rpc('request_rental_extension', {
+        p_request_id: requestId,
+        p_requested_due_date: requestedDueDate,
+        p_reason: reason,
+      })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+  const reviewExtension = useMutation({
+    mutationFn: async ({ extensionId, approve }: { extensionId: string; approve: boolean }) => {
+      const { error } = await supabase.rpc('review_rental_extension', {
+        p_extension_id: extensionId,
+        p_approve: approve,
+      })
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
 
-  return { approve, reject, cancel, pickedUp, recordReturn, user }
+  return { approve, reject, cancel, pickedUp, recordReturn, requestExtension, reviewExtension, user }
 }

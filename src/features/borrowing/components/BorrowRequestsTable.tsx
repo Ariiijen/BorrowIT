@@ -11,12 +11,15 @@ import { supabase } from '@/lib/supabase'
 export function BorrowRequestsTable() {
   const { profile, user } = useAuth()
   const { data, isLoading, error } = useBorrowRequests()
-  const { approve, reject, cancel, pickedUp, recordReturn } = useRentalActions()
+  const { approve, reject, cancel, pickedUp, recordReturn, requestExtension, reviewExtension } = useRentalActions()
   const [returningId, setReturningId] = useState('')
   const [returnCondition, setReturnCondition] = useState<'New' | 'Good' | 'Fair' | 'Damaged'>('Good')
   const [returnNotes, setReturnNotes] = useState('')
   const [disputeRequestId, setDisputeRequestId] = useState('')
   const [disputeDescription, setDisputeDescription] = useState('')
+  const [extensionRequestId, setExtensionRequestId] = useState('')
+  const [extensionDate, setExtensionDate] = useState('')
+  const [extensionReason, setExtensionReason] = useState('')
 
   if (isLoading) return <div className="space-y-3 p-4">{[0, 1, 2, 3].map((row) => <Skeleton key={row} className="h-12 w-full" />)}</div>
   if (error) return <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Failed to load requests: {error.message}</p>
@@ -68,6 +71,40 @@ export function BorrowRequestsTable() {
     setDisputeDescription('')
   }
 
+  function openExtensionRequest(requestId: string, currentEndDate: string) {
+    const suggestedDate = new Date(`${currentEndDate}T12:00:00`)
+    suggestedDate.setDate(suggestedDate.getDate() + 1)
+    setExtensionDate(suggestedDate.toISOString().slice(0, 10))
+    setExtensionRequestId(requestId)
+    setExtensionReason('')
+  }
+
+  function submitExtensionRequest() {
+    const request = data?.find((item) => item.id === extensionRequestId)
+    if (!request || !extensionDate || extensionDate <= request.end_date) {
+      toast.error('Choose a return date later than the current due date.')
+      return
+    }
+    requestExtension.mutate({
+      requestId: request.id,
+      requestedDueDate: extensionDate,
+      reason: extensionReason,
+    }, {
+      onSuccess: () => {
+        toast.success('Extension request sent to the lender.')
+        setExtensionRequestId('')
+      },
+      onError: (mutationError) => toast.error(mutationError.message),
+    })
+  }
+
+  function respondToExtension(extensionId: string, approveRequest: boolean) {
+    reviewExtension.mutate({ extensionId, approve: approveRequest }, {
+      onSuccess: () => toast.success(approveRequest ? 'Extension approved.' : 'Extension rejected.'),
+      onError: (mutationError) => toast.error(mutationError.message),
+    })
+  }
+
   return (
     <div>
       <div className="space-y-3 md:hidden">
@@ -81,6 +118,18 @@ export function BorrowRequestsTable() {
               <StatusBadge status={request.status} />
             </div>
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{request.start_date} to {request.end_date}</p>
+            {request.status === 'Pending' && <p className="mt-1 text-xs text-amber-700">Lender response due: {new Date(new Date(request.requested_at).getTime() + 24 * 60 * 60 * 1000).toLocaleString()}</p>}
+            {request.extensions.map((extension) => (
+              <div key={extension.id} className="mt-2 rounded-md bg-zinc-50 p-2 text-xs dark:bg-zinc-800">
+                Extension requested until {new Date(extension.requested_due_at).toLocaleDateString()} · {extension.status}
+                {(profile?.role === 'Lender' || profile?.role === 'Admin') && extension.status === 'Pending' && (
+                  <span className="ml-2 inline-flex gap-2">
+                    <button className="font-semibold text-emerald-700" onClick={() => respondToExtension(extension.id, true)}>Approve</button>
+                    <button className="font-semibold text-red-700" onClick={() => respondToExtension(extension.id, false)}>Reject</button>
+                  </span>
+                )}
+              </div>
+            ))}
             <div className="mt-4 flex flex-wrap gap-2">
               {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Pending' && <>
                 <button className="min-h-10 rounded-md bg-emerald-700 px-3 text-xs font-semibold text-white" onClick={() => run(approve, request.id, 'Request approved.')}>Approve</button>
@@ -98,6 +147,9 @@ export function BorrowRequestsTable() {
               )}
               {(profile?.role === 'Borrower' || profile?.role === 'Faculty' || profile?.role === 'Lender') && ['Borrowed', 'Returned'].includes(request.status) && (
                 <button className="min-h-10 rounded-md border border-amber-300 px-3 text-xs font-semibold text-amber-700" onClick={() => { setDisputeRequestId(request.id); setDisputeDescription('') }}>Report dispute</button>
+              )}
+              {(profile?.role === 'Borrower' || profile?.role === 'Faculty') && request.status === 'Borrowed' && !request.extensions.some((extension) => extension.status === 'Pending') && (
+                <button className="min-h-10 rounded-md border border-blue-300 px-3 text-xs font-semibold text-blue-700" onClick={() => openExtensionRequest(request.id, request.end_date)}>Request extension</button>
               )}
             </div>
             {returningId === request.id && (
@@ -132,6 +184,18 @@ export function BorrowRequestsTable() {
               <td className="px-4 py-3 text-sm text-zinc-600">{request.start_date} to {request.end_date}</td>
               <td className="px-4 py-3"><StatusBadge status={request.status} /></td>
               <td className="px-4 py-3">
+                {request.status === 'Pending' && <p className="mb-2 text-xs text-amber-700">Response due {new Date(new Date(request.requested_at).getTime() + 24 * 60 * 60 * 1000).toLocaleString()}</p>}
+                {request.extensions.map((extension) => (
+                  <div key={extension.id} className="mb-2 text-xs">
+                    Extension until {new Date(extension.requested_due_at).toLocaleDateString()} · {extension.status}
+                    {(profile?.role === 'Lender' || profile?.role === 'Admin') && extension.status === 'Pending' && (
+                      <span className="ml-2 inline-flex gap-2">
+                        <button className="font-semibold text-emerald-700" onClick={() => respondToExtension(extension.id, true)}>Approve</button>
+                        <button className="font-semibold text-red-700" onClick={() => respondToExtension(extension.id, false)}>Reject</button>
+                      </span>
+                    )}
+                  </div>
+                ))}
                 <div className="flex flex-wrap gap-2">
                   {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Pending' && <>
                     <button className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => run(approve, request.id, 'Request approved.')}>Approve</button>
@@ -149,6 +213,9 @@ export function BorrowRequestsTable() {
                   )}
                   {(profile?.role === 'Borrower' || profile?.role === 'Faculty' || profile?.role === 'Lender') && ['Borrowed', 'Returned'].includes(request.status) && (
                     <button className="rounded-md border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700" onClick={() => { setDisputeRequestId(request.id); setDisputeDescription('') }}>Report dispute</button>
+                  )}
+                  {(profile?.role === 'Borrower' || profile?.role === 'Faculty') && request.status === 'Borrowed' && !request.extensions.some((extension) => extension.status === 'Pending') && (
+                    <button className="rounded-md border border-blue-300 px-3 py-1.5 text-xs font-semibold text-blue-700" onClick={() => openExtensionRequest(request.id, request.end_date)}>Request extension</button>
                   )}
                 </div>
                 {returningId === request.id && (
@@ -183,6 +250,26 @@ export function BorrowRequestsTable() {
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className="min-h-10 rounded-lg border px-4 text-sm" onClick={() => setDisputeRequestId('')}>Cancel</button>
             <button type="button" className="min-h-10 rounded-lg bg-amber-700 px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={!disputeDescription.trim()} onClick={() => void submitDispute()}>Submit dispute</button>
+          </div>
+        </div>
+      </div>
+    )}
+    {extensionRequestId && (
+      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Request rental extension">
+        <div className="w-full max-w-lg rounded-2xl border border-white/20 bg-white p-5 shadow-2xl dark:bg-zinc-950 sm:p-6">
+          <h2 className="text-lg font-semibold">Request a rental extension</h2>
+          <p className="mt-1 text-sm text-zinc-500">The lender must approve the new return date before the current due date.</p>
+          <label className="mt-4 block space-y-1.5 text-sm font-medium">
+            Requested return date
+            <input type="date" min={data?.find((item) => item.id === extensionRequestId)?.end_date ?? undefined} value={extensionDate} onChange={(event) => setExtensionDate(event.target.value)} className="h-10 w-full rounded-lg border px-3 dark:border-zinc-700 dark:bg-zinc-900" />
+          </label>
+          <label className="mt-3 block space-y-1.5 text-sm font-medium">
+            Reason <span className="font-normal text-zinc-500">(optional)</span>
+            <textarea rows={3} value={extensionReason} onChange={(event) => setExtensionReason(event.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
+          </label>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className="min-h-10 rounded-lg border px-4 text-sm" onClick={() => setExtensionRequestId('')}>Cancel</button>
+            <button type="button" className="min-h-10 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50" disabled={requestExtension.isPending} onClick={submitExtensionRequest}>{requestExtension.isPending ? 'Sending...' : 'Send request'}</button>
           </div>
         </div>
       </div>

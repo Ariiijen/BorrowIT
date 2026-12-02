@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/features/auth/hooks/useAuth'
-import { useEmailNotifications } from '@/features/notifications/hooks/useEmailNotifications'
 import { useNotificationRealtime } from '@/features/notifications/hooks/useNotificationRealtime'
 import { useMyNotifications } from '@/features/notifications/hooks/useMyNotifications'
 import type { UserRole } from '@/types'
@@ -54,7 +53,6 @@ function NavItems({ items, close, unreadCount = 0 }: { items: (typeof navigation
 
 export function AppLayout() {
   const { profile, signOut } = useAuth()
-  useEmailNotifications()
   useNotificationRealtime()
   const notifications = useMyNotifications()
   const unreadCount = notifications.data?.filter((item) => !item.is_read).length ?? 0
