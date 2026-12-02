@@ -166,6 +166,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('focus', refreshProfile)
     }
   }, [user, queryClient])
+  async function refreshProfile() {
+    if (!user) return
+    try {
+      const nextProfile = await readOrCreateProfile(user)
+      if (!nextProfile.is_activated || nextProfile.activation_status !== 'Approved') {
+        await firebaseSignOut(auth)
+        setUser(null)
+        setProfile(null)
+        setIsLoading(false)
+        queryClient.clear()
+        return
+      }
+      if (previousRole.current && previousRole.current !== nextProfile.role) queryClient.clear()
+      previousRole.current = nextProfile.role
+      setProfile(nextProfile)
+    } catch (error) {
+      console.error('Unable to refresh profile:', error)
+      throw error
+    }
+  }
 
   async function signIn(email: string, password: string) {
     try {
@@ -213,7 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, isLoading, isAuthenticated: !!user, signIn, signUp, signOut }}
+      value={{ user, profile, isLoading, isAuthenticated: !!user, refreshProfile, signIn, signUp, signOut }}
     >
       {children}
     </AuthContext.Provider>

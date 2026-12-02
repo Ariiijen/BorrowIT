@@ -15,6 +15,7 @@ export type AuthContextValue = {
   profile: Profile | null
   isLoading: boolean
   isAuthenticated: boolean
+  refreshProfile: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
   signUp: (input: {
     email: string
