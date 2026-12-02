@@ -32,18 +32,6 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
 
     return tokenResult.token
   },
-  global: {
-    fetch: (input, init) => {
-      const headers = new Headers(init?.headers)
-      headers.set('Cache-Control', 'no-cache, no-store, max-age=0')
-      headers.set('Pragma', 'no-cache')
-      return fetch(input, {
-        ...init,
-        headers,
-        cache: 'no-store',
-      })
-    },
-  },
 })
 
 export async function getCurrentUser() {

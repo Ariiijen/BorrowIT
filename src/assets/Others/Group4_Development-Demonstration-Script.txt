@@ -1,0 +1,135 @@
+BORROWIT — FIVE-MEMBER DEVELOPMENT DEMONSTRATION VIDEO SCRIPT
+IT314 Software Engineering | BSIT-IT3R2 | Group 4
+Estimated duration: 18–23 minutes, including the live feature demonstration.
+
+BEFORE RECORDING
+- Confirm the approved SRA and mark every High Priority requirement. This script covers all FR01–FR11 previously supplied.
+- Use a stable test environment and test accounts for Borrower, Lender, Faculty, and Admin.
+- Prepare approved equipment, a pending equipment listing, and test borrowing requests.
+- Do not use the real Admin account for destructive tests. Do not show credentials, .env, private emails, or tokens.
+- Keep the code editor zoomed in. Show the real running application. Do not claim a test passed unless you perform it.
+- If an item cannot be safely tested, state that it needs further verification.
+
+MEMBER 1 — ESPRAGERA, ALLYZA (INTRODUCTION, SCOPE, TECHNOLOGIES) — ABOUT 3 MINUTES
+
+[Show title slide, then the actual BorrowIT landing page.]
+
+“Good day. We are Group 4 from BSIT-IT3R2, and our subject is Software Engineering.
+Our project is BorrowIT, a campus equipment lending system.
+
+BorrowIT helps students and faculty find equipment, submit borrowing requests, and track approvals, pickup, and return. Lenders manage their own listings, while Admins manage accounts, equipment reviews, reports, and disputes.
+
+Our frontend uses React and TypeScript. Vite runs the local development server and builds the application. Tailwind CSS styles the pages. Firebase Authentication handles email/password and Google sign-in. Supabase provides PostgreSQL data, storage, row-level security, and database functions. EmailJS is used for configured email notices.
+
+We reviewed the high-priority requirements from our approved Software Requirements Analysis. In this presentation, we will explain the related code and demonstrate each requirement that is ready to test.”
+
+[Show requirements table or SRA high-priority list briefly. Read only the rows actually marked High.]
+
+“The requirement IDs on this slide are taken from our approved analysis. We will not mark a feature as passed unless we show the result in the running system.”
+
+HANDOFF: “I will hand over to Zoe to explain user accounts and role access.”
+
+
+MEMBER 2 — LAMPADIO, ZOE (FR01 AUTHENTICATION; FR02 ROLE ACCESS) — ABOUT 3–4 MINUTES
+
+[Show RegisterForm.tsx and useEmailRegister.ts, then the running registration/login pages.]
+
+“FR01 is user authentication and registration. The registration form validates the information, then Firebase creates the user account. The application creates a matching profile in Supabase using the Firebase user ID. New accounts start as Pending, so they cannot use the main workspace before Admin approval.
+
+I will show the account flow using our test account.”
+
+[Demonstrate the prepared Pending account. Admin account: Manage users → inspect → Activate. Then log in as the approved test user. Avoid registering a new account during recording if network or email is unreliable.]
+
+“The profile status changes to Approved. The user can now enter the dashboard. A pending account is blocked.”
+
+[Show src/routes/index.tsx and ProtectedRoute.tsx.]
+
+“FR02 is role-based access control. These routes specify which roles may open each page. ProtectedRoute checks whether the user is signed in, activated, and allowed for that role. The database also has Admin checks and Supabase row-level security policies.
+
+I will show a role-allowed page and, if our test setup permits, an Admin-only route attempted by a non-Admin account.”
+
+[Show allowed dashboard. Then show denied/redirected behavior using a non-admin test login.]
+
+“This demonstrates that the account role controls access. Our code is in AppRoutes, ProtectedRoute, and the Supabase role policies.”
+
+HANDOFF: “Next, Dianne will demonstrate equipment listing and catalog browsing.”
+
+
+MEMBER 3 — LAPADIO, DIANNE (FR03 INVENTORY; FR04 CATALOG) — ABOUT 3–4 MINUTES
+
+[Show AddEquipmentForm.tsx and useCreateEquipment.ts.]
+
+“FR03 is equipment inventory management. This form collects the equipment name, category, description, condition, stock, borrowing terms, usage instructions, and an image. The form validates required information. The create hook checks that the uploaded file is an image and no larger than 10 megabytes, uploads it to Supabase Storage, and saves the equipment row.
+
+Lender listings are submitted for Admin review. The Admin can approve the listing and set its approved quantity.”
+
+[Show My Listings or Admin Equipment Approvals with a prepared test item. Demonstrate approval only if safe and ready.]
+
+“FR04 is the equipment catalog. The catalog query loads equipment and owner names. The item cards show the image, condition, status, and available stock. The details view shows terms and instructions.”
+
+[Open the live catalog. Search a known item; open View terms and usage; show available/total stock.]
+
+“These features let users see the available equipment before they submit a request. The related code is AddEquipmentForm, useCreateEquipment, useEquipment, EquipmentPage, and EquipmentList.”
+
+HANDOFF: “Seighfred will explain borrowing requests, availability checks, approvals, and returns.”
+
+
+MEMBER 4 — PADRIGAO, SEIGHFRED (FR05 REQUEST; FR06 AVAILABILITY; FR07 APPROVAL; FR08 RETURN) — ABOUT 5–6 MINUTES
+
+[Show BorrowRequestModal.tsx and useCreateBorrowRequest.ts.]
+
+“FR05 lets a borrower request an item for selected dates. The form requires both dates and checks that the return date is not before the start date. The frontend calls the create_borrow_request function in Supabase.”
+
+[As Borrower, submit a valid request with a prepared test item. Show the Pending request.]
+
+“FR06 prevents unavailable or conflicting reservations. The database locks the equipment row, checks that the item is approved, confirms there is stock, and checks for overlapping Pending or Borrowed requests. This is enforced in the database, not only in the interface.”
+
+[Use a test item with limited stock. Demonstrate a second overlapping request being rejected, only if test data is prepared. Show the actual error and unchanged stock.]
+
+“FR07 is request review. The Lender who owns the equipment or an Admin can approve or reject the request. The approval function checks permission and stock, updates the request, adjusts available units, and creates a notification.”
+
+[Switch to Lender/Admin and approve a prepared Pending request. Show updated request status.]
+
+“FR08 records pickup and return. The Lender or Admin records the pickup, then records the returned condition and notes. The database updates the return and rental records and inventory.”
+
+[Mark pickup, record return condition and short test note, show Returned status and refreshed quantity.]
+
+“The main code is BorrowRequestModal, useCreateBorrowRequest, useRentalActions, and the Supabase functions create_borrow_request, approve_borrowing_request, and record_lender_return.”
+
+HANDOFF: “Uoiea will explain overdue handling, notifications, audit history, testing, and next steps.”
+
+
+MEMBER 5 — RELOSA, UOIEA (FR09 LATE RETURNS; FR10 NOTIFICATIONS; FR11 AUDIT; SUMMARY) — ABOUT 4–5 MINUTES
+
+[Show migration 20261105151000_late_returns_disputes_and_notifications.sql and ReportsPage.tsx.]
+
+“FR09 is late return tracking. The database has late-return event logic, increments a borrower’s late-return count, applies a seven-day restriction, and creates a notification. An Admin can manually run overdue processing from Reports. We have not verified a scheduled automatic job, so we describe this part as partially implemented.”
+
+[If a safe staged overdue test exists, run Process overdue and show restriction/report. Do not modify real rental data.]
+
+[Show NotificationsPage.tsx and useEmailNotifications.ts.]
+
+“FR10 is notifications. The database creates notifications for events such as approvals, returns, disputes, and overdue activity. The page shows unread messages and lets users mark them read. EmailJS processes pending email deliveries in a browser session. This means the current email process is not a guaranteed background server job. We will only claim an email was sent if we show it reaching our team test inbox.”
+
+[Show unread badge, mark a test notification as read, and optionally verify test email.]
+
+[Show audit_row_change and its triggers in the initial SQL migration.]
+
+“FR11 is audit logging. The database stores action type, table name, record ID, and old and new row data for selected tables. Admin access to audit records is controlled by policy. We will demonstrate a test change and its audit row if access is available.”
+
+[Perform one safe test update and show the matching audit record in SQL Editor. Hide private values.]
+
+“Our current production build passes. The main workflows are implemented, but some requirements still need live acceptance testing. In particular, overdue processing is manual, email delivery depends on a browser session, and we need to verify full audit coverage and database policies.”
+
+[Show the real remaining-work slide.]
+
+“Our next steps are to test every High Priority requirement from the approved SRA, capture evidence, improve scheduled overdue processing and email reliability, and complete final security and browser testing. Thank you. We are ready for questions.”
+
+
+FINAL CHECKLIST FOR THE TEAM
+- Match the requirement IDs spoken in the video to the approved SRA. Include every High Priority functional and non-functional requirement.
+- For each High Priority item, show: requirement → relevant source code → actual running feature → result.
+- Do not use static mockups as a replacement for live functionality.
+- If a feature fails, show the real outcome and explain the limitation; do not edit the recording to imply success.
+- Keep total video under 30 minutes including Q&A. A target of 18–23 minutes leaves time for questions.
+- Upload the video to a location accessible to the instructor and add the link to the PDF.

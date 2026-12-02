@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'sonner'
 
 import { AuthProvider } from '@/features/auth/hooks/AuthProvider'
+import { RenderErrorBoundary } from '@/components/shared/RenderErrorBoundary'
 import { AppRoutes } from './routes'
 
 const queryClient = new QueryClient({
@@ -30,7 +31,9 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <SystemTheme />
-          <AppRoutes />
+          <RenderErrorBoundary>
+            <AppRoutes />
+          </RenderErrorBoundary>
           <Toaster position="top-right" richColors />
         </BrowserRouter>
       </AuthProvider>
