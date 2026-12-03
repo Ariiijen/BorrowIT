@@ -1,4 +1,4 @@
-import { Bell, BookOpenCheck, ClipboardList, FileBarChart2, LayoutDashboard, Laptop, LogOut, Menu, Shield, Users, X, PackageCheck } from 'lucide-react'
+import { Bell, BookOpenCheck, ClipboardList, FileBarChart2, LayoutDashboard, Laptop, LogOut, Menu, Shield, UserRound, Users, X, PackageCheck } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
     { label: 'My requests', to: '/requests', icon: ClipboardList },
     { label: 'History', to: '/history', icon: BookOpenCheck },
     { label: 'Notifications', to: '/notifications', icon: Bell },
+    { label: 'Profile', to: '/profile', icon: UserRound },
   ],
   Faculty: [
     { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
@@ -23,6 +24,7 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
     { label: 'My requests', to: '/requests', icon: ClipboardList },
     { label: 'History', to: '/history', icon: BookOpenCheck },
     { label: 'Notifications', to: '/notifications', icon: Bell },
+    { label: 'Profile', to: '/profile', icon: UserRound },
   ],
   Lender: [
     { label: 'Dashboard', to: '/lender/dashboard', icon: LayoutDashboard },
@@ -32,6 +34,7 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
     { label: 'Track lent items', to: '/lender/dashboard#lent', icon: BookOpenCheck },
     { label: 'History', to: '/history', icon: ClipboardList },
     { label: 'Notifications', to: '/notifications', icon: Bell },
+    { label: 'Profile', to: '/profile', icon: UserRound },
   ],
   Admin: [
     { label: 'Dashboard', to: '/admin/dashboard', icon: LayoutDashboard },
@@ -42,6 +45,7 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
     { label: 'Disputes', to: '/disputes', icon: Shield },
     { label: 'Reports', to: '/reports', icon: FileBarChart2 },
     { label: 'Notifications', to: '/notifications', icon: Bell },
+    { label: 'Profile', to: '/profile', icon: UserRound },
   ],
 }
 
