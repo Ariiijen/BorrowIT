@@ -1,12 +1,15 @@
-import { ImageOff, PackagePlus } from 'lucide-react'
+import { useState } from 'react'
+import { ImageOff, PackagePlus, Pencil } from 'lucide-react'
 
 import { PageHeader } from '@/components/shared/PageHeader'
 import { AddEquipmentForm } from '@/features/equipment/components/AddEquipmentForm'
+import { EditEquipmentModal } from '@/features/equipment/components/EditEquipmentModal'
 import { useMyEquipment } from '@/features/equipment/hooks/useMyEquipment'
 import { Skeleton } from '@/components/ui/Skeleton'
 
 export function MyListingsPage() {
   const { data: listings = [], isLoading, error } = useMyEquipment()
+  const [editingItem, setEditingItem] = useState<(typeof listings)[number] | null>(null)
 
   return (
     <div className="space-y-8">
@@ -54,9 +57,20 @@ export function MyListingsPage() {
                     </div>
                     <p className="mt-3 line-clamp-3 text-sm text-zinc-600 dark:text-zinc-400">{item.description}</p>
                     <p className="mt-3 text-sm font-medium">{item.available_stock}/{item.total_stock} units available</p>
+                    <p className={`mt-1 text-xs font-medium ${item.is_available_for_lending ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                      {item.is_available_for_lending ? 'Accepting borrowing requests' : 'Not accepting new requests'}
+                    </p>
                     {item.review_status === 'Rejected' && item.rejection_reason && (
                       <p className="mt-2 text-xs text-red-600">Reason: {item.rejection_reason}</p>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setEditingItem(item)}
+                      className="mt-4 inline-flex min-h-9 items-center gap-2 rounded-lg border border-zinc-300 px-3 text-sm font-semibold hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                    >
+                      <Pencil size={14} />
+                      Edit listing
+                    </button>
                   </div>
                 </article>
               ))}
@@ -64,6 +78,9 @@ export function MyListingsPage() {
           )}
         </div>
       </section>
+      {editingItem && (
+        <EditEquipmentModal equipment={editingItem} onClose={() => setEditingItem(null)} />
+      )}
     </div>
   )
 }

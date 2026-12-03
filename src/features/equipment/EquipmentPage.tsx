@@ -13,7 +13,7 @@ export function EquipmentPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedEquipment, setSelectedEquipment] = useState<(typeof equipment)[number] | null>(null)
   const borrowedCount = equipment.filter((item) => item.status === 'Borrowed').length
-  const unavailableCount = equipment.filter((item) => item.status === 'Unavailable').length
+  const unavailableCount = equipment.filter((item) => item.status === 'Unavailable' || !item.is_available_for_lending).length
 
   return (
     <div className="space-y-8">
@@ -24,7 +24,7 @@ export function EquipmentPage() {
         actions={<label className="relative block w-full sm:w-72"><span className="sr-only">Search equipment</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" /><input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search equipment" className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:focus-visible:ring-offset-zinc-950" /></label>}
       />
       <div className="grid gap-3 sm:grid-cols-3">
-        {[{ title: 'Available', value: isLoading ? '—' : equipment.filter((item) => item.status === 'Available').length, icon: Box, color: 'text-emerald-700 dark:text-emerald-400' }, { title: 'Borrowed', value: isLoading ? '—' : borrowedCount, icon: BadgeCheck, color: 'text-blue-700 dark:text-blue-400' }, { title: 'Unavailable', value: isLoading ? '—' : unavailableCount, icon: ShieldAlert, color: 'text-zinc-500 dark:text-zinc-400' }].map(({ title, value, icon: Icon, color }) => <div key={title} className="rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"><div className="flex items-center justify-between"><span className="text-sm text-zinc-600 dark:text-zinc-400">{title}</span><Icon className={color} size={18} /></div><p className="mt-3 text-3xl font-semibold">{value}</p></div>)}
+        {[{ title: 'Available', value: isLoading ? '—' : equipment.filter((item) => item.status === 'Available' && item.is_available_for_lending).length, icon: Box, color: 'text-emerald-700 dark:text-emerald-400' }, { title: 'Borrowed', value: isLoading ? '—' : borrowedCount, icon: BadgeCheck, color: 'text-blue-700 dark:text-blue-400' }, { title: 'Unavailable', value: isLoading ? '—' : unavailableCount, icon: ShieldAlert, color: 'text-zinc-500 dark:text-zinc-400' }].map(({ title, value, icon: Icon, color }) => <div key={title} className="rounded-xl border border-zinc-200 bg-white p-4 transition-colors hover:border-zinc-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"><div className="flex items-center justify-between"><span className="text-sm text-zinc-600 dark:text-zinc-400">{title}</span><Icon className={color} size={18} /></div><p className="mt-3 text-3xl font-semibold">{value}</p></div>)}
       </div>
       <section className="space-y-4">
         <div className="flex items-baseline justify-between">

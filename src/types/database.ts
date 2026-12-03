@@ -82,6 +82,7 @@ export type Database = {
           image_url: string | null
           condition: 'New' | 'Good' | 'Fair' | 'Damaged'
           status: 'Available' | 'Pending' | 'Borrowed' | 'Unavailable'
+          is_available_for_lending: boolean
           total_stock: number
           available_stock: number
           terms: string | null
@@ -103,6 +104,7 @@ export type Database = {
           image_url?: string | null
           condition?: 'New' | 'Good' | 'Fair' | 'Damaged'
           status?: 'Available' | 'Pending' | 'Borrowed' | 'Unavailable'
+          is_available_for_lending?: boolean
           total_stock?: number
           available_stock?: number
           terms?: string | null
@@ -124,6 +126,7 @@ export type Database = {
           image_url?: string | null
           condition?: 'New' | 'Good' | 'Fair' | 'Damaged'
           status?: 'Available' | 'Pending' | 'Borrowed' | 'Unavailable'
+          is_available_for_lending?: boolean
           total_stock?: number
           available_stock?: number
           terms?: string | null
@@ -416,6 +419,7 @@ export type Database = {
       create_borrow_request: { Args: { p_equipment_id: string; p_start_date: string; p_end_date: string; p_notes?: string | null }; Returns: string }
       review_equipment: { Args: { p_equipment_id: string; p_approved: boolean; p_total_stock?: number | null; p_reason?: string | null }; Returns: unknown }
       set_equipment_stock: { Args: { p_equipment_id: string; p_total_stock: number }; Returns: unknown }
+      update_lender_equipment: { Args: { p_equipment_id: string; p_name: string; p_description: string; p_category: string; p_condition: 'New' | 'Good' | 'Fair' | 'Damaged'; p_total_stock: number; p_terms: string | null; p_usage_instructions: string | null; p_image_url: string | null; p_is_available_for_lending: boolean }; Returns: undefined }
       reject_borrowing_request: { Args: { p_request_id: string; p_reason?: string | null }; Returns: unknown }
       cancel_accepted_request: { Args: { p_request_id: string; p_reason?: string | null }; Returns: unknown }
       mark_request_picked_up: { Args: { p_request_id: string }; Returns: unknown }

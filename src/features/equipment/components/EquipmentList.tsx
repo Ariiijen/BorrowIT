@@ -87,9 +87,9 @@ export function EquipmentList({
             </div>
 
             <div className="flex items-center gap-3">
-              <StatusBadge status={item.status} />
+              <StatusBadge status={item.is_available_for_lending ? item.status : 'Unavailable'} />
               <StatusBadge status={item.condition} neutral />
-              {item.review_status === 'Approved' && onBorrow && (
+              {item.review_status === 'Approved' && item.is_available_for_lending && onBorrow && (
                 <button
                   type="button"
                   onClick={() => onBorrow(item.id)}
@@ -108,6 +108,7 @@ export function EquipmentList({
             <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
               {item.available_stock}/{item.total_stock} units currently available
             </p>
+            {!item.is_available_for_lending && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">The lender is not currently accepting requests.</p>}
             <button
               type="button"
               onClick={() => setDetailsEquipment(item)}

@@ -77,6 +77,7 @@ set description = case
             coalesce(nullif(btrim(usage_instructions), ''), 'Use the calculator only for the approved academic activity. Keep it dry and clean, avoid dropping it, and do not place writing or unauthorized modifications on its body. Remove batteries only when instructed, then return the calculator with its case and accessories.')
           else
             coalesce(
+              
               nullif(btrim(usage_instructions), ''),
               'Inspect the equipment before use and verify that all components are present. Follow the manufacturer and owner instructions, use the required protective controls, avoid liquids or extreme temperatures, and keep all parts secure. Return the equipment clean with every cable, case, charger, and accessory.'
             )
