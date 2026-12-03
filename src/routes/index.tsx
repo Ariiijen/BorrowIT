@@ -14,6 +14,8 @@ const RegisterPage = lazy(() => import('@/features/auth/pages/RegisterPage').the
 const AdminRegisterPage = lazy(() => import('@/features/auth/pages/AdminRegisterPage').then((module) => ({ default: module.AdminRegisterPage })))
 const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage').then((module) => ({ default: module.ForgotPasswordPage })))
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const FacultyDashboard = lazy(() => import('@/features/dashboard/pages/FacultyDashboard').then((module) => ({ default: module.FacultyDashboard })))
+const FacultyReservationPage = lazy(() => import('@/features/borrowing/FacultyReservationPage').then((module) => ({ default: module.FacultyReservationPage })))
 const LenderDashboard = lazy(() => import('@/features/dashboard/pages/LenderDashboard').then((module) => ({ default: module.LenderDashboard })))
 const AdminDashboard = lazy(() => import('@/features/dashboard/pages/AdminDashboard').then((module) => ({ default: module.AdminDashboard })))
 const UsersPage = lazy(() => import('@/features/admin/UsersPage').then((module) => ({ default: module.UsersPage })))
@@ -56,7 +58,9 @@ export function AppRoutes() {
       <Route path="/admin/register" element={<PublicOnly><AdminRegisterPage /></PublicOnly>} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route element={<WorkspaceLayout />}>
-        <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['Borrower', 'Faculty']}><DashboardPage /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['Borrower']}><DashboardPage /></ProtectedRoute>} />
+        <Route path="/faculty/dashboard" element={<ProtectedRoute allowedRoles={['Faculty']}><FacultyDashboard /></ProtectedRoute>} />
+        <Route path="/faculty/reservations" element={<ProtectedRoute allowedRoles={['Faculty']}><FacultyReservationPage /></ProtectedRoute>} />
         <Route path="/lender/dashboard" element={<ProtectedRoute allowedRoles={['Lender']}><LenderDashboard /></ProtectedRoute>} />
         <Route path="/admin/dashboard" element={<ProtectedRoute allowedRoles={['Admin']}><AdminDashboard /></ProtectedRoute>} />
         <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['Admin']}><UsersPage /></ProtectedRoute>} />

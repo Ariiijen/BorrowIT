@@ -1,4 +1,4 @@
-import { Bell, BookOpenCheck, ClipboardList, FileBarChart2, LayoutDashboard, Laptop, LogOut, Menu, Shield, UserRound, Users, X, PackageCheck } from 'lucide-react'
+import { Bell, BookOpenCheck, CalendarDays, ClipboardList, FileBarChart2, GraduationCap, LayoutDashboard, Laptop, LogOut, Menu, Shield, UserRound, Users, X, PackageCheck } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -19,9 +19,10 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
     { label: 'Profile', to: '/profile', icon: UserRound },
   ],
   Faculty: [
-    { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+    { label: 'Faculty dashboard', to: '/faculty/dashboard', icon: GraduationCap },
+    { label: 'Course reservations', to: '/faculty/reservations', icon: CalendarDays },
     { label: 'Browse equipment', to: '/equipment', icon: Laptop },
-    { label: 'My requests', to: '/requests', icon: ClipboardList },
+    { label: 'My borrowing requests', to: '/requests', icon: ClipboardList },
     { label: 'History', to: '/history', icon: BookOpenCheck },
     { label: 'Notifications', to: '/notifications', icon: Bell },
     { label: 'Profile', to: '/profile', icon: UserRound },
@@ -30,7 +31,7 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
     { label: 'Dashboard', to: '/lender/dashboard', icon: LayoutDashboard },
     { label: 'Browse equipment', to: '/equipment', icon: Laptop },
     { label: 'My listings', to: '/lender/listings', icon: BookOpenCheck },
-    { label: 'Incoming requests', to: '/requests', icon: ClipboardList },
+    { label: 'Borrowing and lending requests', to: '/requests', icon: ClipboardList },
     { label: 'Track lent items', to: '/lender/dashboard#lent', icon: BookOpenCheck },
     { label: 'History', to: '/history', icon: ClipboardList },
     { label: 'Notifications', to: '/notifications', icon: Bell },
@@ -51,7 +52,7 @@ const navigation: Record<UserRole, { label: string; to: string; icon: typeof Lay
 
 function NavItems({ items, close, unreadCount = 0 }: { items: (typeof navigation)[UserRole]; close?: () => void; unreadCount?: number }) {
   return <nav className="space-y-1" aria-label="Workspace navigation">
-    {items.map(({ label, to, icon: Icon }) => <NavLink key={to} to={to} onClick={close} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 ${isActive ? 'bg-pink-50 text-pink-900 dark:bg-pink-950 dark:text-pink-300' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'}`}><Icon size={17} strokeWidth={1.8} /><span className="flex-1">{label}</span>{label === 'Notifications' && unreadCount > 0 && <span className="flex min-w-5 h-5 items-center justify-center rounded-full bg-pink-700 px-1.5 text-[11px] font-bold text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}</NavLink>)}
+    {items.map(({ label, to, icon: Icon }) => <NavLink key={`${label}-${to}`} to={to} onClick={close} className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 ${isActive ? 'bg-pink-50 text-pink-900 dark:bg-pink-950 dark:text-pink-300' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'}`}><Icon size={17} strokeWidth={1.8} /><span className="flex-1">{label}</span>{label === 'Notifications' && unreadCount > 0 && <span className="flex min-w-5 h-5 items-center justify-center rounded-full bg-pink-700 px-1.5 text-[11px] font-bold text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}</NavLink>)}
   </nav>
 }
 
@@ -65,7 +66,9 @@ export function AppLayout() {
   const items = navigation[profile?.role ?? 'Borrower']
   const homePath = profile?.role === 'Admin'
     ? '/admin/dashboard'
-    : profile?.role === 'Lender'
+    : profile?.role === 'Faculty'
+      ? '/faculty/dashboard'
+      : profile?.role === 'Lender'
       ? '/lender/dashboard'
       : '/dashboard'
 

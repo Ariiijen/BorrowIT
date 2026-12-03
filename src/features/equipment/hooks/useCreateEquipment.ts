@@ -22,6 +22,9 @@ export function useCreateEquipment() {
       if (!user) {
         throw new Error('You must be signed in to add equipment.')
       }
+      if (profile?.role !== 'Lender' && profile?.role !== 'Admin') {
+        throw new Error('Only Lenders and Admins can add equipment.')
+      }
 
       let uploadedImageUrl = input.imageUrl || null
       let uploadedImagePath: string | null = null

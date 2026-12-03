@@ -163,6 +163,9 @@ export type Database = {
           reviewed_at: string | null
           rejection_reason: string | null
           cancellation_reason: string | null
+          reservation_group_id: string | null
+          course_name: string | null
+          department: string | null
         }
         Insert: {
           id?: string
@@ -184,6 +187,9 @@ export type Database = {
           reviewed_at?: string | null
           rejection_reason?: string | null
           cancellation_reason?: string | null
+          reservation_group_id?: string | null
+          course_name?: string | null
+          department?: string | null
         }
         Update: {
           id?: string
@@ -205,6 +211,9 @@ export type Database = {
           reviewed_at?: string | null
           rejection_reason?: string | null
           cancellation_reason?: string | null
+          reservation_group_id?: string | null
+          course_name?: string | null
+          department?: string | null
         }
       }
       notifications: {
@@ -417,6 +426,7 @@ export type Database = {
       bootstrap_first_admin: { Args: { p_email: string; p_full_name: string }; Returns: string }
       approve_borrowing_request: { Args: { p_request_id: string }; Returns: unknown }
       create_borrow_request: { Args: { p_equipment_id: string; p_start_date: string; p_end_date: string; p_notes?: string | null }; Returns: string }
+      create_faculty_reservation: { Args: { p_equipment_ids: string[]; p_start_date: string; p_end_date: string; p_course_name: string; p_department: string; p_notes?: string | null }; Returns: string }
       review_equipment: { Args: { p_equipment_id: string; p_approved: boolean; p_total_stock?: number | null; p_reason?: string | null }; Returns: unknown }
       set_equipment_stock: { Args: { p_equipment_id: string; p_total_stock: number }; Returns: unknown }
       update_lender_equipment: { Args: { p_equipment_id: string; p_name: string; p_description: string; p_category: string; p_condition: 'New' | 'Good' | 'Fair' | 'Damaged'; p_total_stock: number; p_terms: string | null; p_usage_instructions: string | null; p_image_url: string | null; p_is_available_for_lending: boolean }; Returns: undefined }

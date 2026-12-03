@@ -37,6 +37,10 @@ export function BorrowRequestsTable() {
     })
   }
 
+  function canManageAsLender(request: { viewer_is_lender: boolean }) {
+    return profile?.role === 'Admin' || request.viewer_is_lender
+  }
+
   async function submitDispute() {
     if (!user || !profile || !disputeRequestId || !disputeDescription.trim()) {
       toast.error('Complete the dispute description before submitting.')
@@ -48,7 +52,7 @@ export function BorrowRequestsTable() {
       return
     }
     const extended = request as typeof request & { equipment_owner_id?: string | null }
-    const againstUserId = profile.role === 'Lender'
+    const againstUserId = request.viewer_is_lender
       ? request.borrower_id
       : extended.equipment_owner_id ?? request.lender_id
     if (!againstUserId || againstUserId === user.id) {
@@ -118,11 +122,12 @@ export function BorrowRequestsTable() {
               <StatusBadge status={request.status} />
             </div>
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">{request.start_date} to {request.end_date}</p>
+            {request.course_name && <p className="mt-1 text-xs text-pink-700 dark:text-pink-300">Course reservation: {request.course_name} · {request.department}</p>}
             {request.status === 'Pending' && <p className="mt-1 text-xs text-amber-700">Lender response due: {new Date(new Date(request.requested_at).getTime() + 24 * 60 * 60 * 1000).toLocaleString()}</p>}
             {request.extensions.map((extension) => (
               <div key={extension.id} className="mt-2 rounded-md bg-zinc-50 p-2 text-xs dark:bg-zinc-800">
                 Extension requested until {new Date(extension.requested_due_at).toLocaleDateString()} · {extension.status}
-                {(profile?.role === 'Lender' || profile?.role === 'Admin') && extension.status === 'Pending' && (
+                {canManageAsLender(request) && extension.status === 'Pending' && (
                   <span className="ml-2 inline-flex gap-2">
                     <button className="font-semibold text-emerald-700" onClick={() => respondToExtension(extension.id, true)}>Approve</button>
                     <button className="font-semibold text-red-700" onClick={() => respondToExtension(extension.id, false)}>Reject</button>
@@ -131,24 +136,24 @@ export function BorrowRequestsTable() {
               </div>
             ))}
             <div className="mt-4 flex flex-wrap gap-2">
-              {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Pending' && <>
+              {canManageAsLender(request) && request.status === 'Pending' && <>
                 <button className="min-h-10 rounded-md bg-emerald-700 px-3 text-xs font-semibold text-white" onClick={() => run(approve, request.id, 'Request approved.')}>Approve</button>
                 <button className="min-h-10 rounded-md border border-red-300 px-3 text-xs font-semibold text-red-700" onClick={() => run(reject, { requestId: request.id }, 'Request rejected.')}>Reject</button>
               </>}
-              {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Borrowed' && !request.picked_up_at && <>
+              {canManageAsLender(request) && request.status === 'Borrowed' && !request.picked_up_at && <>
                 <button className="min-h-10 rounded-md border border-zinc-300 px-3 text-xs font-semibold" onClick={() => run(pickedUp, request.id, 'Pickup recorded.')}>Mark picked up</button>
                 <button className="min-h-10 rounded-md border border-red-300 px-3 text-xs font-semibold text-red-700" onClick={() => run(cancel, { requestId: request.id }, 'Accepted request cancelled.')}>Cancel</button>
               </>}
-              {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Borrowed' && request.picked_up_at && returningId !== request.id && (
+              {canManageAsLender(request) && request.status === 'Borrowed' && request.picked_up_at && returningId !== request.id && (
                 <button className="min-h-10 rounded-md bg-blue-700 px-3 text-xs font-semibold text-white" onClick={() => setReturningId(request.id)}>Record return</button>
               )}
-              {profile?.role !== 'Lender' && profile?.role !== 'Admin' && request.status === 'Pending' && (
+              {profile?.role !== 'Admin' && request.borrower_id === user?.id && request.status === 'Pending' && (
                 <button className="min-h-10 rounded-md border border-red-300 px-3 text-xs font-semibold text-red-700" onClick={() => run(cancel, { requestId: request.id }, 'Request cancelled.')}>Cancel</button>
               )}
-              {(profile?.role === 'Borrower' || profile?.role === 'Faculty' || profile?.role === 'Lender') && ['Borrowed', 'Returned'].includes(request.status) && (
+              {profile?.role !== 'Admin' && (request.borrower_id === user?.id || request.viewer_is_lender) && ['Borrowed', 'Returned'].includes(request.status) && (
                 <button className="min-h-10 rounded-md border border-amber-300 px-3 text-xs font-semibold text-amber-700" onClick={() => { setDisputeRequestId(request.id); setDisputeDescription('') }}>Report dispute</button>
               )}
-              {(profile?.role === 'Borrower' || profile?.role === 'Faculty') && request.status === 'Borrowed' && !request.extensions.some((extension) => extension.status === 'Pending') && (
+              {request.borrower_id === user?.id && request.status === 'Borrowed' && !request.extensions.some((extension) => extension.status === 'Pending') && (
                 <button className="min-h-10 rounded-md border border-blue-300 px-3 text-xs font-semibold text-blue-700" onClick={() => openExtensionRequest(request.id, request.end_date)}>Request extension</button>
               )}
             </div>
@@ -181,14 +186,14 @@ export function BorrowRequestsTable() {
             <tr key={request.id}>
               <td className="px-4 py-3 text-sm font-medium">{((request as unknown as { equipment_name?: string; equipment_id: string }).equipment_name ?? (request as unknown as { equipment_id: string }).equipment_id)}</td>
               <td className="px-4 py-3 text-sm">{((request as unknown as { borrower_name?: string; borrower_id: string }).borrower_name ?? (request as unknown as { borrower_id: string }).borrower_id)}</td>
-              <td className="px-4 py-3 text-sm text-zinc-600">{request.start_date} to {request.end_date}</td>
+              <td className="px-4 py-3 text-sm text-zinc-600">{request.start_date} to {request.end_date}{request.course_name && <span className="mt-1 block text-xs text-pink-700 dark:text-pink-300">{request.course_name} · {request.department}</span>}</td>
               <td className="px-4 py-3"><StatusBadge status={request.status} /></td>
               <td className="px-4 py-3">
                 {request.status === 'Pending' && <p className="mb-2 text-xs text-amber-700">Response due {new Date(new Date(request.requested_at).getTime() + 24 * 60 * 60 * 1000).toLocaleString()}</p>}
                 {request.extensions.map((extension) => (
                   <div key={extension.id} className="mb-2 text-xs">
                     Extension until {new Date(extension.requested_due_at).toLocaleDateString()} · {extension.status}
-                    {(profile?.role === 'Lender' || profile?.role === 'Admin') && extension.status === 'Pending' && (
+                    {canManageAsLender(request) && extension.status === 'Pending' && (
                       <span className="ml-2 inline-flex gap-2">
                         <button className="font-semibold text-emerald-700" onClick={() => respondToExtension(extension.id, true)}>Approve</button>
                         <button className="font-semibold text-red-700" onClick={() => respondToExtension(extension.id, false)}>Reject</button>
@@ -197,24 +202,24 @@ export function BorrowRequestsTable() {
                   </div>
                 ))}
                 <div className="flex flex-wrap gap-2">
-                  {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Pending' && <>
+                  {canManageAsLender(request) && request.status === 'Pending' && <>
                     <button className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => run(approve, request.id, 'Request approved.')}>Approve</button>
                     <button className="rounded-md border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700" onClick={() => run(reject, { requestId: request.id }, 'Request rejected.')}>Reject</button>
                   </>}
-                  {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Borrowed' && !request.picked_up_at && <>
+                  {canManageAsLender(request) && request.status === 'Borrowed' && !request.picked_up_at && <>
                     <button className="rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-semibold" onClick={() => run(pickedUp, request.id, 'Pickup recorded.')}>Mark picked up</button>
                     <button className="rounded-md border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700" onClick={() => run(cancel, { requestId: request.id }, 'Accepted request cancelled.')}>Cancel</button>
                   </>}
-                  {(profile?.role === 'Lender' || profile?.role === 'Admin') && request.status === 'Borrowed' && request.picked_up_at && returningId !== request.id && (
+                  {canManageAsLender(request) && request.status === 'Borrowed' && request.picked_up_at && returningId !== request.id && (
                     <button className="rounded-md bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white" onClick={() => setReturningId(request.id)}>Record return</button>
                   )}
-                  {profile?.role !== 'Lender' && profile?.role !== 'Admin' && request.status === 'Pending' && (
+                  {profile?.role !== 'Admin' && request.borrower_id === user?.id && request.status === 'Pending' && (
                     <button className="rounded-md border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-700" onClick={() => run(cancel, { requestId: request.id }, 'Request cancelled.')}>Cancel</button>
                   )}
-                  {(profile?.role === 'Borrower' || profile?.role === 'Faculty' || profile?.role === 'Lender') && ['Borrowed', 'Returned'].includes(request.status) && (
+                  {profile?.role !== 'Admin' && (request.borrower_id === user?.id || request.viewer_is_lender) && ['Borrowed', 'Returned'].includes(request.status) && (
                     <button className="rounded-md border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-700" onClick={() => { setDisputeRequestId(request.id); setDisputeDescription('') }}>Report dispute</button>
                   )}
-                  {(profile?.role === 'Borrower' || profile?.role === 'Faculty') && request.status === 'Borrowed' && !request.extensions.some((extension) => extension.status === 'Pending') && (
+                  {request.borrower_id === user?.id && request.status === 'Borrowed' && !request.extensions.some((extension) => extension.status === 'Pending') && (
                     <button className="rounded-md border border-blue-300 px-3 py-1.5 text-xs font-semibold text-blue-700" onClick={() => openExtensionRequest(request.id, request.end_date)}>Request extension</button>
                   )}
                 </div>

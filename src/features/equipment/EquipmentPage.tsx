@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BadgeCheck, Box, Search, ShieldAlert } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EquipmentList } from '@/features/equipment/components/EquipmentList'
@@ -8,7 +9,8 @@ import { useEquipment } from '@/features/equipment/hooks/useEquipment'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 
 export function EquipmentPage() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
+  const navigate = useNavigate()
   const { data: equipment = [], isLoading, error } = useEquipment()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedEquipment, setSelectedEquipment] = useState<(typeof equipment)[number] | null>(null)
@@ -20,7 +22,13 @@ export function EquipmentPage() {
       <PageHeader
         eyebrow="Campus inventory"
         title="Equipment catalog"
-        description="Browse available gear and send a dated request to its owner."
+        description={profile?.role === 'Lender'
+          ? 'Browse campus equipment. Lender accounts manage their own listings and respond to requests.'
+          : profile?.role === 'Faculty'
+            ? 'Browse approved equipment and reserve items for a course and department.'
+            : profile?.role === 'Admin'
+              ? 'Browse campus inventory and review equipment approvals.'
+              : 'Browse approved equipment and submit individual borrowing requests.'}
         actions={<label className="relative block w-full sm:w-72"><span className="sr-only">Search equipment</span><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" /><input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search equipment" className="h-10 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 dark:border-zinc-700 dark:bg-zinc-900 dark:focus-visible:ring-offset-zinc-950" /></label>}
       />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -36,10 +44,16 @@ export function EquipmentPage() {
           searchTerm={searchTerm}
           isLoading={isLoading}
           error={error instanceof Error ? error : null}
-          onBorrow={(equipmentId) => {
-            const item = equipment.find((equipmentItem) => equipmentItem.id === equipmentId)
-            if (item) setSelectedEquipment(item)
-          }}
+          onBorrow={profile?.role === 'Borrower' || profile?.role === 'Faculty'
+            ? (equipmentId) => {
+              if (profile.role === 'Faculty') {
+                navigate(`/faculty/reservations?equipment=${encodeURIComponent(equipmentId)}`)
+                return
+              }
+              const item = equipment.find((equipmentItem) => equipmentItem.id === equipmentId)
+              if (item) setSelectedEquipment(item)
+            }
+            : undefined}
         />
       </section>
       {selectedEquipment && (

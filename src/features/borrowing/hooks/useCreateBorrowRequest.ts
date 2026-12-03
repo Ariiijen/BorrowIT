@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 
 export function useCreateBorrowRequest() {
   const queryClient = useQueryClient()
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
 
   return useMutation({
     mutationFn: async (input: {
@@ -16,6 +16,9 @@ export function useCreateBorrowRequest() {
     }) => {
       if (!user) {
         throw new Error('You must be signed in to request equipment.')
+      }
+      if (profile?.role !== 'Borrower') {
+        throw new Error('Only Borrower accounts can submit individual borrowing requests.')
       }
 
       const { data, error } = await supabase.rpc('create_borrow_request', {

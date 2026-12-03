@@ -62,6 +62,13 @@ export function RegisterForm() {
             <option value="Lender">Lender</option>
             <option value="Faculty">Faculty</option>
           </select>
+          <span className="block text-xs leading-5 text-zinc-500">
+            {selectedRole === 'Faculty'
+              ? 'Faculty can reserve multiple approved items for a course and department. Course reservations have a 30-day maximum.'
+              : selectedRole === 'Lender'
+                ? 'Lenders list and manage student-owned equipment and respond to borrowing requests. Lenders cannot borrow items.'
+                : 'Borrowers can request equipment but cannot create or manage listings.'}
+          </span>
         </label>
         <label className="block space-y-1.5 text-sm">
           <span className="font-medium">{selectedRole === 'Faculty' ? 'Employee number' : 'Student number'}</span>

@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/features/auth/hooks/useAuth'
+import { canManageLending } from '@/features/auth/utils/roleAccess'
 
 export function useMyEquipment() {
   const { user, profile } = useAuth()
   return useQuery({
     queryKey: ['equipment', 'mine', user?.id],
-    enabled: !!user && !!profile && (profile.role === 'Lender' || profile.role === 'Admin'),
+    enabled: !!user && !!profile && (canManageLending(profile.role) || profile.role === 'Admin'),
     queryFn: async () => {
       if (!user || !profile) return []
       let query = supabase.from('equipment').select('*').order('created_at', { ascending: false })

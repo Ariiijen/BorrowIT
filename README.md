@@ -12,6 +12,15 @@ BorrowIT is a campus equipment-lending application. It uses React and TypeScript
 
 The rental-workflow migration schedules request expiry, due-soon, overdue, and account-restriction cleanup jobs to run every minute through `pg_cron`.
 
+## Role-specific access
+
+- **Borrower:** students submit individual requests for approved equipment.
+- **Lender:** students create and manage their own listings, set availability, and handle incoming requests, pickups, and returns. Lenders cannot submit borrowing requests.
+- **Faculty:** faculty use employee-number profiles and can create course/department reservations for up to 20 items at a time. Course and department are required, the reservation period is limited to 30 days (including extensions), and each item's lender reviews that item separately. Faculty cannot submit individual student requests or create/manage listings.
+- **Admin:** manages users, equipment approvals, disputes, and reports.
+
+The database enforces these rules; hiding a page in the client is not the security boundary. Apply `supabase/migrations/20261204020500_faculty_course_reservations.sql` to the intended Supabase project (`supabase db push`) before using the faculty reservation workflow. Verify in staging that Borrower accounts cannot create listings or course reservations, Lender accounts cannot submit borrowing requests and can only act on requests for their own items, Faculty accounts cannot create or manage listings, Faculty reservations require course and department details and respect the 30-day limit, and each lender can act only on requests for their own items.
+
 ## Server-side email delivery
 
 Email notifications are queued in `notification_delivery` and sent by the `send-notifications` Supabase Edge Function. The function uses EmailJS server-side credentials; the browser no longer sends notification email.

@@ -21,14 +21,26 @@ export function useBorrowRequests() {
           .eq('owner_id', user.id)
         if (equipmentError) throw equipmentError
         const equipmentIds = (equipment ?? []).map((item) => item.id)
-        if (!equipmentIds.length) return []
-        const { data, error } = await supabase
-          .from('borrowing_requests')
-          .select('*')
-          .in('equipment_id', equipmentIds)
-          .order('requested_at', { ascending: false })
-        if (error) throw error
-        requests = data
+        const [incomingResult, borrowingResult] = await Promise.all([
+          equipmentIds.length
+            ? supabase
+              .from('borrowing_requests')
+              .select('*')
+              .in('equipment_id', equipmentIds)
+            : Promise.resolve({ data: [], error: null }),
+          supabase
+            .from('borrowing_requests')
+            .select('*')
+            .eq('borrower_id', user.id),
+        ])
+        if (incomingResult.error) throw incomingResult.error
+        if (borrowingResult.error) throw borrowingResult.error
+        requests = [...new Map(
+          [...(incomingResult.data ?? []), ...(borrowingResult.data ?? [])]
+            .map((request) => [request.id, request]),
+        ).values()].sort((first, second) =>
+          second.requested_at.localeCompare(first.requested_at),
+        )
       } else {
         let query = supabase.from('borrowing_requests').select('*').order('requested_at', { ascending: false })
         if (profile.role !== 'Admin') query = query.eq('borrower_id', user.id)
@@ -73,6 +85,7 @@ export function useBorrowRequests() {
         equipment_name: equipmentNames.get(request.equipment_id) ?? request.equipment_id,
         equipment_owner_id: equipmentOwners.get(request.equipment_id) ?? request.lender_id ?? null,
         borrower_name: borrowerNames.get(request.borrower_id) ?? request.borrower_id,
+        viewer_is_lender: request.lender_id === user.id,
         extensions: extensionsByRequest.get(request.id) ?? [],
       }))
     },

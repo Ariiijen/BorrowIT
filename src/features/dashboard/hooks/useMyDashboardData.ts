@@ -12,7 +12,7 @@ export function useMyDashboardData() {
       if (!user || !profile) return null
       const today = new Date().toISOString().slice(0, 10)
 
-      if (profile.role === 'Borrower' || profile.role === 'Faculty') {
+      if (profile.role === 'Borrower') {
         const { data, error } = await supabase
           .from('borrowing_requests')
           .select('*')
